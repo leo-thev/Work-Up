@@ -393,6 +393,7 @@ let revisionSheets =
     loadStorage(STORAGE_KEYS.revisionSheets, []);
 
 let activeRevisionSheetId = null;
+let renderedRevisionSheetId = null;
 
 
 /* =========================================================
@@ -579,6 +580,9 @@ const revisionPdfInput =
 const revisionPdfList =
     document.getElementById("revisionPdfList");
 
+const revisionPdfStatus =
+    document.getElementById("revisionPdfStatus");
+
 const revisionReadModeButton =
     document.getElementById("revisionReadMode");
 
@@ -759,6 +763,7 @@ function createRevisionSection(title = "Nouvelle sous-section") {
         id: createRevisionId(),
         title,
         content: "",
+        collapsed: false,
         images: []
     };
 }
@@ -931,6 +936,25 @@ function getOwnedRevisionPdfPath(pdf) {
     return pdf.path;
 }
 
+function setRevisionPdfStatus(message) {
+    revisionPdfStatus.textContent = message;
+    revisionPdfStatus.hidden = !message;
+}
+
+function getRevisionPdfErrorMessage(action, error) {
+    const detail = error?.message || String(error);
+
+    if (/bucket not found/i.test(detail)) {
+        return "Stockage PDF non configuré. Exécute supabase/revision-pdfs-schema.sql dans le SQL Editor Supabase.";
+    }
+
+    if (/row-level security|permission denied|not authorized/i.test(detail)) {
+        return "Accès au stockage PDF refusé. Vérifie les règles de supabase/revision-pdfs-schema.sql dans Supabase.";
+    }
+
+    return `${action} : ${detail}`;
+}
+
 function renderRevisionPdfs(sheet) {
     revisionPdfList.innerHTML = "";
     const pdfs = Array.isArray(sheet.pdfs) ? sheet.pdfs : [];
@@ -983,8 +1007,9 @@ async function openRevisionPdf(pdf) {
     const pdfWindow = window.open("about:blank", "_blank");
 
     if (!pdfWindow) {
-        revisionSaveStatus.textContent =
-            "Autorise les fenêtres contextuelles pour ouvrir le PDF.";
+        setRevisionPdfStatus(
+            "Autorise les fenêtres contextuelles pour ouvrir le PDF."
+        );
         return;
     }
 
@@ -1005,7 +1030,7 @@ async function openRevisionPdf(pdf) {
     } catch (error) {
         pdfWindow.close();
         console.error("Impossible d'ouvrir le PDF", error);
-        revisionSaveStatus.textContent = `Ouverture impossible : ${error.message}`;
+        setRevisionPdfStatus(getRevisionPdfErrorMessage("Ouverture impossible", error));
     }
 }
 
@@ -1015,6 +1040,7 @@ async function removeRevisionPdf(sheet, pdf) {
 
     if (!saveRevisionSheets()) {
         sheet.pdfs = previousPdfs;
+        setRevisionPdfStatus("Impossible d'enregistrer la modification de la fiche.");
         return;
     }
 
@@ -1030,11 +1056,12 @@ async function removeRevisionPdf(sheet, pdf) {
         }
 
         renderRevisionPdfs(sheet);
+        setRevisionPdfStatus("");
     } catch (error) {
         sheet.pdfs = previousPdfs;
         saveRevisionSheets();
         console.error("Impossible de retirer le PDF", error);
-        revisionSaveStatus.textContent = `Suppression impossible : ${error.message}`;
+        setRevisionPdfStatus(getRevisionPdfErrorMessage("Suppression impossible", error));
     }
 }
 
@@ -1047,6 +1074,9 @@ revisionPdfInput.addEventListener("change", async () => {
     if (!file || !sheet) {
         return;
     }
+
+    addRevisionPdfButton.disabled = true;
+    setRevisionPdfStatus("Importation du PDF...");
 
     try {
         if (!currentAccount) {
@@ -1104,11 +1134,13 @@ revisionPdfInput.addEventListener("change", async () => {
         if (sheet.id === activeRevisionSheetId) {
             renderRevisionPdfs(sheet);
         }
+        setRevisionPdfStatus("");
     } catch (error) {
         console.error("Impossible d'ajouter le PDF", error);
-        revisionSaveStatus.textContent = `Ajout impossible : ${error.message}`;
+        setRevisionPdfStatus(getRevisionPdfErrorMessage("Ajout impossible", error));
     } finally {
         revisionPdfInput.value = "";
+        addRevisionPdfButton.disabled = false;
     }
 });
 
@@ -1121,11 +1153,31 @@ function updateRevisionEditor() {
     const sheet = getActiveRevisionSheet();
 
     if (!sheet) {
+        renderedRevisionSheetId = null;
         revisionEditorEmpty.hidden = false;
         revisionEditorContent.hidden = true;
         return;
     }
 
+    if (renderedRevisionSheetId === sheet.id) {
+        const renderedSections = new Map(
+            Array.from(revisionSections.querySelectorAll(".revision-section"))
+                .map(sectionElement => [
+                    sectionElement.dataset.sectionId,
+                    sectionElement
+                ])
+        );
+
+        sheet.sections.forEach(section => {
+            const sectionElement = renderedSections.get(String(section.id));
+            if (sectionElement) {
+                section.collapsed =
+                    sectionElement.classList.contains("is-collapsed");
+            }
+        });
+    }
+
+    renderedRevisionSheetId = sheet.id;
     revisionEditorEmpty.hidden = true;
     revisionEditorContent.hidden = false;
     revisionEditor.classList.toggle("is-reading", revisionReadMode);
@@ -1144,6 +1196,7 @@ function updateRevisionEditor() {
     sheet.sections.forEach((section, index) => {
         const sectionElement = document.createElement("article");
         sectionElement.className = "revision-section";
+        sectionElement.dataset.sectionId = section.id;
 
         const sectionHeader = document.createElement("div");
         sectionHeader.className = "revision-section-header";
@@ -1189,10 +1242,13 @@ function updateRevisionEditor() {
         const collapseSection = document.createElement("button");
         collapseSection.className = "collapse-revision-section";
         collapseSection.type = "button";
-        collapseSection.textContent = "Replier";
+        const isCollapsed = Boolean(section.collapsed);
+        sectionElement.classList.toggle("is-collapsed", isCollapsed);
+        collapseSection.textContent = isCollapsed ? "Déplier" : "Replier";
         collapseSection.addEventListener("click", () => {
-            const isCollapsed = sectionElement.classList.toggle("is-collapsed");
-            collapseSection.textContent = isCollapsed ? "Déplier" : "Replier";
+            section.collapsed = sectionElement.classList.toggle("is-collapsed");
+            collapseSection.textContent = section.collapsed ? "Déplier" : "Replier";
+            saveRevisionSheets();
         });
 
         sectionTitle.addEventListener("input", () => {
@@ -1535,8 +1591,9 @@ confirmRevisionDelete.addEventListener(
             closeRevisionDeleteModal();
         } catch (error) {
             console.error("Impossible de supprimer les PDF de la fiche", error);
-            revisionSaveStatus.textContent =
-                `Suppression impossible : ${error.message}`;
+            setRevisionPdfStatus(
+                getRevisionPdfErrorMessage("Suppression impossible", error)
+            );
         }
     }
 );
