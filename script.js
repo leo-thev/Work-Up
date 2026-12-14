@@ -1149,6 +1149,62 @@ function resizeRevisionContent(textarea) {
     textarea.style.height = `${textarea.scrollHeight}px`;
 }
 
+function createRevisionImageGallery(section) {
+    const sectionImages = Array.isArray(section.images) ? section.images : [];
+    const imageGallery = document.createElement("div");
+    imageGallery.className = "revision-image-gallery";
+
+    sectionImages.forEach(image => {
+        if (!image || typeof image.dataUrl !== "string" ||
+            !/^data:image\/(?:jpeg|png|webp);base64,/.test(image.dataUrl)) {
+            return;
+        }
+
+        const imageItem = document.createElement("figure");
+        imageItem.className = "revision-image-item";
+
+        const imagePreview = document.createElement("img");
+        imagePreview.src = image.dataUrl;
+        imagePreview.alt = image.name || "Illustration de la leçon";
+        imagePreview.loading = "lazy";
+
+        const openImage = document.createElement("button");
+        openImage.className = "revision-image-open";
+        openImage.type = "button";
+        openImage.setAttribute(
+            "aria-label",
+            `Afficher en grand ${image.name || "l'image"}`.trim()
+        );
+        openImage.addEventListener("click", () => {
+            openRevisionImageLightbox(image);
+        });
+        openImage.appendChild(imagePreview);
+
+        const removeImage = document.createElement("button");
+        removeImage.className = "delete-revision-image";
+        removeImage.type = "button";
+        removeImage.textContent = "Supprimer";
+        removeImage.setAttribute(
+            "aria-label",
+            `Supprimer l'image ${image.name || ""}`.trim()
+        );
+        removeImage.hidden = revisionReadMode;
+        removeImage.addEventListener("click", () => {
+            const currentImages = Array.isArray(section.images) ? section.images : [];
+            section.images = currentImages.filter(
+                currentImage => currentImage !== image
+            );
+            saveRevisionSheets();
+            imageGallery.replaceWith(createRevisionImageGallery(section));
+        });
+
+        imageItem.append(openImage, removeImage);
+        imageGallery.appendChild(imageItem);
+    });
+
+    return imageGallery;
+}
+
 function updateRevisionEditor() {
     const sheet = getActiveRevisionSheet();
 
@@ -1262,56 +1318,7 @@ function updateRevisionEditor() {
             saveRevisionSheets();
         });
 
-        const sectionImages = Array.isArray(section.images) ? section.images : [];
-        const imageGallery = document.createElement("div");
-        imageGallery.className = "revision-image-gallery";
-
-        sectionImages.forEach(image => {
-            if (!image || typeof image.dataUrl !== "string" ||
-                !/^data:image\/(?:jpeg|png|webp);base64,/.test(image.dataUrl)) {
-                return;
-            }
-
-            const imageItem = document.createElement("figure");
-            imageItem.className = "revision-image-item";
-
-            const imagePreview = document.createElement("img");
-            imagePreview.src = image.dataUrl;
-            imagePreview.alt = image.name || "Illustration de la leçon";
-            imagePreview.loading = "lazy";
-
-            const openImage = document.createElement("button");
-            openImage.className = "revision-image-open";
-            openImage.type = "button";
-            openImage.setAttribute(
-                "aria-label",
-                `Afficher en grand ${image.name || "l'image"}`.trim()
-            );
-            openImage.addEventListener("click", () => {
-                openRevisionImageLightbox(image);
-            });
-            openImage.appendChild(imagePreview);
-
-            const removeImage = document.createElement("button");
-            removeImage.className = "delete-revision-image";
-            removeImage.type = "button";
-            removeImage.textContent = "Supprimer";
-            removeImage.setAttribute(
-                "aria-label",
-                `Supprimer l'image ${image.name || ""}`.trim()
-            );
-            removeImage.hidden = revisionReadMode;
-            removeImage.addEventListener("click", () => {
-                section.images = sectionImages.filter(
-                    currentImage => currentImage !== image
-                );
-                saveRevisionSheets();
-                updateRevisionEditor();
-            });
-
-            imageItem.append(openImage, removeImage);
-            imageGallery.appendChild(imageItem);
-        });
+        const imageGallery = createRevisionImageGallery(section);
 
         const imageUpload = document.createElement("button");
         imageUpload.className = "secondary-button revision-image-upload";
@@ -1345,8 +1352,11 @@ function updateRevisionEditor() {
             const selectedFiles = Array.from(input.files || []);
 
             try {
+                const currentImages = Array.isArray(section.images)
+                    ? section.images
+                    : [];
                 const availableSlots =
-                    MAX_REVISION_IMAGES_PER_SECTION - sectionImages.length;
+                    MAX_REVISION_IMAGES_PER_SECTION - currentImages.length;
 
                 if (availableSlots <= 0) {
                     throw new Error(
@@ -1359,9 +1369,22 @@ function updateRevisionEditor() {
                     imagesToPrepare.map(prepareRevisionImage)
                 );
 
-                section.images = [...sectionImages, ...preparedImages];
+                section.images = [...currentImages, ...preparedImages];
                 const isSaved = saveRevisionSheets();
-                updateRevisionEditor();
+
+                const currentSectionElement = Array.from(
+                    revisionSections.querySelectorAll(".revision-section")
+                ).find(
+                    element => element.dataset.sectionId === String(section.id)
+                );
+                const currentImageGallery =
+                    currentSectionElement?.querySelector(".revision-image-gallery");
+
+                if (currentImageGallery) {
+                    currentImageGallery.replaceWith(
+                        createRevisionImageGallery(section)
+                    );
+                }
 
                 if (isSaved && selectedFiles.length > availableSlots) {
                     revisionSaveStatus.textContent =

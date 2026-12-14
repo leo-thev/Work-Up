@@ -744,7 +744,9 @@ body.revision-image-lightbox-open {
 .revision-pdf-attachments {
     display: grid;
     min-width: 0;
+    width: 100%;
     max-width: 100%;
+    overflow: hidden;
     gap: 12px;
     margin-top: 18px;
     padding: 16px;
@@ -774,6 +776,7 @@ body.revision-image-lightbox-open {
 .revision-pdf-list {
     display: grid;
     min-width: 0;
+    width: 100%;
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 }
@@ -793,6 +796,7 @@ body.revision-image-lightbox-open {
     align-items: center;
     justify-content: space-between;
     min-width: 0;
+    width: 100%;
     max-width: 100%;
     gap: 10px;
     padding: 9px 10px;
@@ -805,6 +809,7 @@ body.revision-image-lightbox-open {
 .revision-pdf-open {
     flex: 1 1 0;
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     padding: 4px 2px;
     background: transparent;
@@ -812,6 +817,7 @@ body.revision-image-lightbox-open {
     text-align: left;
     text-overflow: ellipsis;
     overflow-wrap: anywhere;
+    word-break: break-word;
     white-space: normal;
     cursor: pointer;
 }
