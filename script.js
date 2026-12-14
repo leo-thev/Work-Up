@@ -438,6 +438,7 @@ function saveStorage(key, value) {
             `Impossible de sauvegarder ${key}`,
             error
         );
+        return false;
     }
 }
 
@@ -569,6 +570,15 @@ const revisionSections =
 const revisionSaveStatus =
     document.getElementById("revisionSaveStatus");
 
+const addRevisionPdfButton =
+    document.getElementById("addRevisionPdf");
+
+const revisionPdfInput =
+    document.getElementById("revisionPdfInput");
+
+const revisionPdfList =
+    document.getElementById("revisionPdfList");
+
 const revisionReadModeButton =
     document.getElementById("revisionReadMode");
 
@@ -576,6 +586,167 @@ const revisionReviewedButton =
     document.getElementById("revisionReviewed");
 
 let revisionReadMode = false;
+
+const revisionImageLightbox =
+    document.getElementById("revisionImageLightbox");
+const revisionImageLightboxDialog =
+    revisionImageLightbox.querySelector(".revision-image-lightbox-dialog");
+const revisionImageLightboxImage =
+    document.getElementById("revisionImageLightboxImage");
+const revisionImageLightboxStage =
+    document.getElementById("revisionImageLightboxStage");
+const revisionImageZoomLevel =
+    document.getElementById("revisionImageZoomLevel");
+
+let revisionImageZoom = 1;
+let revisionImagePanX = 0;
+let revisionImagePanY = 0;
+let revisionImagePointer = null;
+let revisionImagePreviousFocus = null;
+
+function updateRevisionImageZoom() {
+    revisionImageLightboxImage.style.transform =
+        `translate(${revisionImagePanX}px, ${revisionImagePanY}px) scale(${revisionImageZoom})`;
+    revisionImageZoomLevel.textContent = `${Math.round(revisionImageZoom * 100)} %`;
+    revisionImageLightboxStage.classList.toggle(
+        "is-zoomed",
+        revisionImageZoom > 1
+    );
+}
+
+function setRevisionImageZoom(zoom) {
+    revisionImageZoom = Math.min(5, Math.max(1, zoom));
+
+    if (revisionImageZoom === 1) {
+        revisionImagePanX = 0;
+        revisionImagePanY = 0;
+    }
+
+    updateRevisionImageZoom();
+}
+
+function openRevisionImageLightbox(image) {
+    revisionImagePreviousFocus = document.activeElement;
+    revisionImageLightboxImage.src = image.dataUrl;
+    revisionImageLightboxImage.alt = image.name || "Illustration de la leçon";
+    revisionImageLightbox.classList.add("is-open");
+    revisionImageLightbox.setAttribute("aria-hidden", "false");
+    document.body.classList.add("revision-image-lightbox-open");
+    setRevisionImageZoom(1);
+    requestAnimationFrame(() => revisionImageLightboxDialog.focus());
+}
+
+function closeRevisionImageLightbox() {
+    if (!revisionImageLightbox.classList.contains("is-open")) {
+        return;
+    }
+
+    revisionImageLightbox.classList.remove("is-open");
+    revisionImageLightbox.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("revision-image-lightbox-open");
+    revisionImageLightboxImage.removeAttribute("src");
+    revisionImagePointer = null;
+
+    const previousFocus = revisionImagePreviousFocus;
+    revisionImagePreviousFocus = null;
+
+    if (previousFocus?.isConnected) {
+        previousFocus.focus();
+    }
+}
+
+document.getElementById("closeRevisionImageLightbox").addEventListener(
+    "click",
+    closeRevisionImageLightbox
+);
+
+document.getElementById("revisionImageZoomIn").addEventListener(
+    "click",
+    () => setRevisionImageZoom(revisionImageZoom + 0.25)
+);
+
+document.getElementById("revisionImageZoomOut").addEventListener(
+    "click",
+    () => setRevisionImageZoom(revisionImageZoom - 0.25)
+);
+
+document.getElementById("resetRevisionImageZoom").addEventListener(
+    "click",
+    () => setRevisionImageZoom(1)
+);
+
+revisionImageLightbox.addEventListener("click", event => {
+    if (event.target === revisionImageLightbox) {
+        closeRevisionImageLightbox();
+    }
+});
+
+revisionImageLightboxStage.addEventListener(
+    "wheel",
+    event => {
+        if (!revisionImageLightbox.classList.contains("is-open")) {
+            return;
+        }
+
+        event.preventDefault();
+        setRevisionImageZoom(revisionImageZoom + (event.deltaY < 0 ? 0.2 : -0.2));
+    },
+    { passive: false }
+);
+
+revisionImageLightboxStage.addEventListener("dblclick", () => {
+    setRevisionImageZoom(revisionImageZoom > 1 ? 1 : 2);
+});
+
+revisionImageLightboxStage.addEventListener("pointerdown", event => {
+    if (revisionImageZoom <= 1 || event.button !== 0) {
+        return;
+    }
+
+    revisionImagePointer = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        panX: revisionImagePanX,
+        panY: revisionImagePanY
+    };
+    revisionImageLightboxStage.setPointerCapture(event.pointerId);
+});
+
+revisionImageLightboxStage.addEventListener("pointermove", event => {
+    if (!revisionImagePointer || revisionImagePointer.id !== event.pointerId) {
+        return;
+    }
+
+    revisionImagePanX =
+        revisionImagePointer.panX + event.clientX - revisionImagePointer.startX;
+    revisionImagePanY =
+        revisionImagePointer.panY + event.clientY - revisionImagePointer.startY;
+    updateRevisionImageZoom();
+});
+
+["pointerup", "pointercancel"].forEach(eventName => {
+    revisionImageLightboxStage.addEventListener(eventName, () => {
+        revisionImagePointer = null;
+    });
+});
+
+document.addEventListener("keydown", event => {
+    if (!revisionImageLightbox.classList.contains("is-open")) {
+        return;
+    }
+
+    if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        setRevisionImageZoom(revisionImageZoom + 0.25);
+    } else if (event.key === "-") {
+        event.preventDefault();
+        setRevisionImageZoom(revisionImageZoom - 0.25);
+    } else if (event.key === "0") {
+        event.preventDefault();
+        setRevisionImageZoom(1);
+    }
+});
 
 function createRevisionId() {
     return typeof crypto !== "undefined" && crypto.randomUUID
@@ -587,8 +758,125 @@ function createRevisionSection(title = "Nouvelle sous-section") {
     return {
         id: createRevisionId(),
         title,
-        content: ""
+        content: "",
+        images: []
     };
+}
+
+const MAX_REVISION_IMAGES_PER_SECTION = 4;
+const MAX_REVISION_IMAGE_FILE_SIZE = 15 * 1024 * 1024;
+const MAX_REVISION_IMAGE_SIZE = 2 * 1024 * 1024;
+const REVISION_PDF_BUCKET = "revision-pdfs";
+const MAX_REVISION_PDF_FILE_SIZE = 50 * 1024 * 1024;
+
+function readBlobAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string"
+            ? resolve(reader.result)
+            : reject(new Error("Impossible de lire l'image."));
+        reader.onerror = () => reject(
+            reader.error || new Error("Impossible de lire l'image.")
+        );
+        reader.readAsDataURL(file);
+    });
+}
+
+function pdfBackupDataUrlToBlob(dataUrl) {
+    const match =
+        /^data:application\/pdf;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+
+    if (!match) {
+        throw new Error("Une pièce jointe PDF de la sauvegarde est invalide.");
+    }
+
+    const binary = atob(match[1]);
+
+    if (binary.length > MAX_REVISION_PDF_FILE_SIZE) {
+        throw new Error("Un PDF de la sauvegarde dépasse la limite de 50 Mo.");
+    }
+
+    const bytes = new Uint8Array(binary.length);
+
+    for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+    }
+
+    return new Blob([bytes], { type: "application/pdf" });
+}
+
+async function prepareRevisionImage(file) {
+    const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!supportedTypes.includes(file.type)) {
+        throw new Error("Choisis une image au format JPEG, PNG ou WebP.");
+    }
+
+    if (file.size > MAX_REVISION_IMAGE_FILE_SIZE) {
+        throw new Error("L'image ne peut pas dépasser 15 Mo.");
+    }
+
+    if (file.size <= MAX_REVISION_IMAGE_SIZE) {
+        return {
+            id: createRevisionId(),
+            name: file.name,
+            dataUrl: await readBlobAsDataUrl(file)
+        };
+    }
+
+    if (typeof createImageBitmap !== "function") {
+        throw new Error("Ce navigateur ne permet pas de traiter les images.");
+    }
+
+    const bitmap = await createImageBitmap(file);
+
+    try {
+        const maxDimension = 3200;
+        let scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+        let quality = 0.95;
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+
+        if (!context) {
+            throw new Error("Impossible de préparer cette image.");
+        }
+
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+            const compressedImage = await new Promise((resolve, reject) => {
+                canvas.toBlob(
+                    blob => blob
+                        ? resolve(blob)
+                        : reject(new Error("La compression de l'image a échoué.")),
+                    "image/webp",
+                    quality
+                );
+            });
+
+            if (compressedImage.type !== "image/webp") {
+                throw new Error("La compression WebP n'est pas prise en charge.");
+            }
+
+            if (compressedImage.size <= MAX_REVISION_IMAGE_SIZE) {
+                return {
+                    id: createRevisionId(),
+                    name: file.name,
+                    dataUrl: await readBlobAsDataUrl(compressedImage)
+                };
+            }
+
+            scale *= 0.94;
+            quality = Math.max(0.88, quality - 0.01);
+        }
+
+        throw new Error("Cette image reste trop volumineuse après compression.");
+    } finally {
+        bitmap.close();
+    }
 }
 
 function createRevisionSheet() {
@@ -620,12 +908,209 @@ function saveRevisionSheets() {
         activeSheet.updatedAt = Date.now();
     }
 
-    saveStorage(STORAGE_KEYS.revisionSheets, revisionSheets);
+    const saveResult = saveStorage(STORAGE_KEYS.revisionSheets, revisionSheets);
 
-    if (revisionSaveStatus) {
+    if (revisionSaveStatus && saveResult === false) {
+        revisionSaveStatus.textContent =
+            "Erreur : stockage plein, modifications non enregistrées.";
+    } else if (revisionSaveStatus) {
         revisionSaveStatus.textContent = "Enregistrée automatiquement";
     }
+
+    return saveResult !== false;
 }
+
+function getOwnedRevisionPdfPath(pdf) {
+    const userPrefix = currentAccount ? `${currentAccount.id}/` : "";
+
+    if (!userPrefix || typeof pdf.path !== "string" ||
+        !pdf.path.startsWith(userPrefix)) {
+        throw new Error("Ce PDF n'appartient pas au compte connecté.");
+    }
+
+    return pdf.path;
+}
+
+function renderRevisionPdfs(sheet) {
+    revisionPdfList.innerHTML = "";
+    const pdfs = Array.isArray(sheet.pdfs) ? sheet.pdfs : [];
+
+    if (pdfs.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "revision-pdf-empty";
+        emptyMessage.textContent = "Aucun PDF associé à cette fiche.";
+        revisionPdfList.appendChild(emptyMessage);
+        return;
+    }
+
+    pdfs.forEach(pdf => {
+        if (!pdf || typeof pdf.path !== "string") {
+            return;
+        }
+
+        const item = document.createElement("div");
+        item.className = "revision-pdf-item";
+
+        const openButton = document.createElement("button");
+        openButton.className = "revision-pdf-open";
+        openButton.type = "button";
+        openButton.textContent = `PDF · ${pdf.name || "Document sans nom"}`;
+        openButton.setAttribute(
+            "aria-label",
+            `Ouvrir le PDF ${pdf.name || "sans nom"}`
+        );
+        openButton.addEventListener("click", () => openRevisionPdf(pdf));
+
+        const removeButton = document.createElement("button");
+        removeButton.className = "revision-pdf-remove";
+        removeButton.type = "button";
+        removeButton.textContent = "Retirer";
+        removeButton.hidden = revisionReadMode;
+        removeButton.setAttribute(
+            "aria-label",
+            `Retirer le PDF ${pdf.name || "sans nom"}`
+        );
+        removeButton.addEventListener("click", () => {
+            removeRevisionPdf(sheet, pdf);
+        });
+
+        item.append(openButton, removeButton);
+        revisionPdfList.appendChild(item);
+    });
+}
+
+async function openRevisionPdf(pdf) {
+    const pdfWindow = window.open("about:blank", "_blank");
+
+    if (!pdfWindow) {
+        revisionSaveStatus.textContent =
+            "Autorise les fenêtres contextuelles pour ouvrir le PDF.";
+        return;
+    }
+
+    pdfWindow.opener = null;
+
+    try {
+        const path = getOwnedRevisionPdfPath(pdf);
+        const { data, error } = await supabaseClient
+            .storage
+            .from(REVISION_PDF_BUCKET)
+            .createSignedUrl(path, 300);
+
+        if (error) {
+            throw error;
+        }
+
+        pdfWindow.location.href = data.signedUrl;
+    } catch (error) {
+        pdfWindow.close();
+        console.error("Impossible d'ouvrir le PDF", error);
+        revisionSaveStatus.textContent = `Ouverture impossible : ${error.message}`;
+    }
+}
+
+async function removeRevisionPdf(sheet, pdf) {
+    const previousPdfs = Array.isArray(sheet.pdfs) ? sheet.pdfs : [];
+    sheet.pdfs = previousPdfs.filter(currentPdf => currentPdf !== pdf);
+
+    if (!saveRevisionSheets()) {
+        sheet.pdfs = previousPdfs;
+        return;
+    }
+
+    try {
+        const path = getOwnedRevisionPdfPath(pdf);
+        const { error } = await supabaseClient
+            .storage
+            .from(REVISION_PDF_BUCKET)
+            .remove([path]);
+
+        if (error) {
+            throw error;
+        }
+
+        renderRevisionPdfs(sheet);
+    } catch (error) {
+        sheet.pdfs = previousPdfs;
+        saveRevisionSheets();
+        console.error("Impossible de retirer le PDF", error);
+        revisionSaveStatus.textContent = `Suppression impossible : ${error.message}`;
+    }
+}
+
+addRevisionPdfButton.addEventListener("click", () => revisionPdfInput.click());
+
+revisionPdfInput.addEventListener("change", async () => {
+    const [file] = revisionPdfInput.files || [];
+    const sheet = getActiveRevisionSheet();
+
+    if (!file || !sheet) {
+        return;
+    }
+
+    try {
+        if (!currentAccount) {
+            throw new Error("Connecte-toi pour ajouter un PDF.");
+        }
+
+        if (file.type !== "application/pdf" &&
+            !file.name.toLowerCase().endsWith(".pdf")) {
+            throw new Error("Choisis un fichier PDF.");
+        }
+
+        if (file.size > MAX_REVISION_PDF_FILE_SIZE) {
+            throw new Error("Le PDF ne peut pas dépasser 50 Mo.");
+        }
+
+        const pdfId = createRevisionId();
+        const path = `${currentAccount.id}/${sheet.id}/${pdfId}.pdf`;
+        const { error: uploadError } = await supabaseClient
+            .storage
+            .from(REVISION_PDF_BUCKET)
+            .upload(path, file, {
+                contentType: "application/pdf",
+                upsert: false
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        const previousPdfs = Array.isArray(sheet.pdfs) ? sheet.pdfs : [];
+        sheet.pdfs = [
+            ...previousPdfs,
+            {
+                id: pdfId,
+                name: file.name,
+                path,
+                size: file.size
+            }
+        ];
+
+        if (!saveRevisionSheets()) {
+            sheet.pdfs = previousPdfs;
+            const { error: cleanupError } = await supabaseClient
+                .storage
+                .from(REVISION_PDF_BUCKET)
+                .remove([path]);
+
+            if (cleanupError) {
+                console.error("Impossible de nettoyer le PDF non enregistré", cleanupError);
+            }
+
+            throw new Error("Le PDF n'a pas pu être enregistré dans les données de la fiche.");
+        }
+
+        if (sheet.id === activeRevisionSheetId) {
+            renderRevisionPdfs(sheet);
+        }
+    } catch (error) {
+        console.error("Impossible d'ajouter le PDF", error);
+        revisionSaveStatus.textContent = `Ajout impossible : ${error.message}`;
+    } finally {
+        revisionPdfInput.value = "";
+    }
+});
 
 function resizeRevisionContent(textarea) {
     textarea.style.height = "auto";
@@ -653,6 +1138,8 @@ function updateRevisionEditor() {
         : "Marquer révisée";
     revisionReviewedButton.classList.toggle("is-reviewed", Boolean(sheet.reviewed));
     revisionSections.innerHTML = "";
+    addRevisionPdfButton.hidden = revisionReadMode;
+    renderRevisionPdfs(sheet);
 
     sheet.sections.forEach((section, index) => {
         const sectionElement = document.createElement("article");
@@ -719,8 +1206,132 @@ function updateRevisionEditor() {
             saveRevisionSheets();
         });
 
+        const sectionImages = Array.isArray(section.images) ? section.images : [];
+        const imageGallery = document.createElement("div");
+        imageGallery.className = "revision-image-gallery";
+
+        sectionImages.forEach(image => {
+            if (!image || typeof image.dataUrl !== "string" ||
+                !/^data:image\/(?:jpeg|png|webp);base64,/.test(image.dataUrl)) {
+                return;
+            }
+
+            const imageItem = document.createElement("figure");
+            imageItem.className = "revision-image-item";
+
+            const imagePreview = document.createElement("img");
+            imagePreview.src = image.dataUrl;
+            imagePreview.alt = image.name || "Illustration de la leçon";
+            imagePreview.loading = "lazy";
+
+            const openImage = document.createElement("button");
+            openImage.className = "revision-image-open";
+            openImage.type = "button";
+            openImage.setAttribute(
+                "aria-label",
+                `Afficher en grand ${image.name || "l'image"}`.trim()
+            );
+            openImage.addEventListener("click", () => {
+                openRevisionImageLightbox(image);
+            });
+            openImage.appendChild(imagePreview);
+
+            const removeImage = document.createElement("button");
+            removeImage.className = "delete-revision-image";
+            removeImage.type = "button";
+            removeImage.textContent = "Supprimer";
+            removeImage.setAttribute(
+                "aria-label",
+                `Supprimer l'image ${image.name || ""}`.trim()
+            );
+            removeImage.hidden = revisionReadMode;
+            removeImage.addEventListener("click", () => {
+                section.images = sectionImages.filter(
+                    currentImage => currentImage !== image
+                );
+                saveRevisionSheets();
+                updateRevisionEditor();
+            });
+
+            imageItem.append(openImage, removeImage);
+            imageGallery.appendChild(imageItem);
+        });
+
+        const imageUpload = document.createElement("button");
+        imageUpload.className = "secondary-button revision-image-upload";
+        imageUpload.type = "button";
+        imageUpload.textContent = "Ajouter une image";
+        imageUpload.hidden = revisionReadMode;
+
+        const imageInput = document.createElement("input");
+        imageInput.className = "revision-image-input";
+        imageInput.type = "file";
+        imageInput.accept = "image/jpeg,image/png,image/webp";
+        imageInput.multiple = true;
+        imageInput.hidden = true;
+        imageUpload.addEventListener("click", () => imageInput.click());
+
+        const capturePhoto = document.createElement("button");
+        capturePhoto.className = "secondary-button revision-image-upload";
+        capturePhoto.type = "button";
+        capturePhoto.textContent = "Prendre une photo";
+        capturePhoto.hidden = revisionReadMode;
+
+        const cameraInput = document.createElement("input");
+        cameraInput.className = "revision-image-input";
+        cameraInput.type = "file";
+        cameraInput.accept = "image/jpeg,image/png,image/webp";
+        cameraInput.capture = "environment";
+        cameraInput.hidden = true;
+        capturePhoto.addEventListener("click", () => cameraInput.click());
+
+        const handleImageSelection = async input => {
+            const selectedFiles = Array.from(input.files || []);
+
+            try {
+                const availableSlots =
+                    MAX_REVISION_IMAGES_PER_SECTION - sectionImages.length;
+
+                if (availableSlots <= 0) {
+                    throw new Error(
+                        `Tu peux ajouter jusqu'à ${MAX_REVISION_IMAGES_PER_SECTION} images par sous-section.`
+                    );
+                }
+
+                const imagesToPrepare = selectedFiles.slice(0, availableSlots);
+                const preparedImages = await Promise.all(
+                    imagesToPrepare.map(prepareRevisionImage)
+                );
+
+                section.images = [...sectionImages, ...preparedImages];
+                const isSaved = saveRevisionSheets();
+                updateRevisionEditor();
+
+                if (isSaved && selectedFiles.length > availableSlots) {
+                    revisionSaveStatus.textContent =
+                        `Seules ${availableSlots} image(s) ont été ajoutées : maximum ${MAX_REVISION_IMAGES_PER_SECTION} par sous-section.`;
+                }
+            } catch (error) {
+                console.error("Impossible d'importer l'image", error);
+                revisionSaveStatus.textContent = `Import impossible : ${error.message}`;
+            } finally {
+                input.value = "";
+            }
+        };
+
+        imageInput.addEventListener("change", () => handleImageSelection(imageInput));
+        cameraInput.addEventListener("change", () => handleImageSelection(cameraInput));
+
         sectionHeader.append(collapseSection);
-        sectionElement.append(sectionHeader, sectionContent);
+        sectionElement.append(
+            sectionHeader,
+            sectionContent,
+            imageGallery,
+            imageUpload,
+            imageInput,
+            capturePhoto,
+            cameraInput
+        );
         revisionSections.appendChild(sectionElement);
         resizeRevisionContent(sectionContent);
         requestAnimationFrame(() => resizeRevisionContent(sectionContent));
@@ -891,14 +1502,42 @@ cancelRevisionDeleteConfirm.addEventListener(
 
 confirmRevisionDelete.addEventListener(
     "click",
-    () => {
-        revisionSheets = revisionSheets.filter(
-            sheet => sheet.id !== activeRevisionSheetId
-        );
-        activeRevisionSheetId = revisionSheets[0]?.id || null;
-        saveStorage(STORAGE_KEYS.revisionSheets, revisionSheets);
-        renderRevisionSheets();
-        closeRevisionDeleteModal();
+    async () => {
+        const sheetToDelete = getActiveRevisionSheet();
+
+        if (!sheetToDelete) {
+            return;
+        }
+
+        try {
+            const pdfs = Array.isArray(sheetToDelete.pdfs)
+                ? sheetToDelete.pdfs
+                : [];
+            const pdfPaths = pdfs.map(getOwnedRevisionPdfPath);
+
+            if (pdfPaths.length > 0) {
+                const { error } = await supabaseClient
+                    .storage
+                    .from(REVISION_PDF_BUCKET)
+                    .remove(pdfPaths);
+
+                if (error) {
+                    throw error;
+                }
+            }
+
+            revisionSheets = revisionSheets.filter(
+                sheet => sheet.id !== activeRevisionSheetId
+            );
+            activeRevisionSheetId = revisionSheets[0]?.id || null;
+            saveStorage(STORAGE_KEYS.revisionSheets, revisionSheets);
+            renderRevisionSheets();
+            closeRevisionDeleteModal();
+        } catch (error) {
+            console.error("Impossible de supprimer les PDF de la fiche", error);
+            revisionSaveStatus.textContent =
+                `Suppression impossible : ${error.message}`;
+        }
     }
 );
 
@@ -1219,6 +1858,24 @@ if (clearAppDataButton) {
                 return;
             }
 
+            const revisionPdfPaths = revisionSheets.flatMap(sheet =>
+                (Array.isArray(sheet.pdfs) ? sheet.pdfs : [])
+                    .map(getOwnedRevisionPdfPath)
+            );
+            let pdfCleanupError = null;
+
+            if (revisionPdfPaths.length > 0) {
+                const { error: storageError } = await supabaseClient
+                    .storage
+                    .from(REVISION_PDF_BUCKET)
+                    .remove(revisionPdfPaths);
+
+                if (storageError) {
+                    pdfCleanupError = storageError;
+                    console.error("Impossible de supprimer les PDF du compte", storageError);
+                }
+            }
+
             remoteData = {};
 
             [
@@ -1230,6 +1887,12 @@ if (clearAppDataButton) {
                 SETTINGS_STORAGE_KEY,
                 INBOX_STORAGE_KEY
             ].forEach(key => localStorage.removeItem(getScopedStorageKey(key)));
+
+            if (pdfCleanupError) {
+                window.alert(
+                    `Les données ont été supprimées, mais certains PDF n'ont pas pu être effacés : ${pdfCleanupError.message}`
+                );
+            }
 
             window.location.reload();
         }
@@ -1248,29 +1911,106 @@ function getAllAppStorageKeys() {
     ];
 }
 
+async function restoreRevisionPdfBackups(sheets, uploadedPaths) {
+    if (!Array.isArray(sheets)) {
+        return;
+    }
+
+    for (const sheet of sheets) {
+        if (!Array.isArray(sheet.pdfs)) {
+            continue;
+        }
+
+        const restoredPdfs = [];
+
+        for (const pdf of sheet.pdfs) {
+            if (typeof pdf.backupDataUrl !== "string") {
+                getOwnedRevisionPdfPath(pdf);
+                restoredPdfs.push(pdf);
+                continue;
+            }
+
+            const blob = pdfBackupDataUrlToBlob(pdf.backupDataUrl);
+            const pdfId = createRevisionId();
+            const path =
+                `${currentAccount.id}/${encodeURIComponent(String(sheet.id))}/${pdfId}.pdf`;
+            const { error } = await supabaseClient
+                .storage
+                .from(REVISION_PDF_BUCKET)
+                .upload(path, blob, {
+                    contentType: "application/pdf",
+                    upsert: false
+                });
+
+            if (error) {
+                throw error;
+            }
+
+            uploadedPaths.push(path);
+            const { backupDataUrl, ...metadata } = pdf;
+            restoredPdfs.push({
+                ...metadata,
+                id: pdfId,
+                path,
+                size: blob.size
+            });
+        }
+
+        sheet.pdfs = restoredPdfs;
+    }
+}
+
 if (exportAppDataButton) {
-    exportAppDataButton.addEventListener("click", () => {
+    exportAppDataButton.addEventListener("click", async () => {
         const data = {};
 
-        getAllAppStorageKeys().forEach(key => {
-            const value = localStorage.getItem(getScopedStorageKey(key));
+        try {
+            getAllAppStorageKeys().forEach(key => {
+                const value = localStorage.getItem(getScopedStorageKey(key));
 
-            if (value !== null) {
-                data[key] = JSON.parse(value);
+                if (value !== null) {
+                    data[key] = JSON.parse(value);
+                }
+            });
+
+            const sheets = data[STORAGE_KEYS.revisionSheets];
+
+            if (Array.isArray(sheets)) {
+                for (const sheet of sheets) {
+                    for (const pdf of sheet.pdfs || []) {
+                        const path = getOwnedRevisionPdfPath(pdf);
+                        const { data: pdfBlob, error } = await supabaseClient
+                            .storage
+                            .from(REVISION_PDF_BUCKET)
+                            .download(path);
+
+                        if (error) {
+                            throw error;
+                        }
+
+                        pdf.backupDataUrl = await readBlobAsDataUrl(pdfBlob);
+                    }
+                }
             }
-        });
 
-        const exportFile = new Blob(
-            [JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data }, null, 2)],
-            { type: "application/json" }
-        );
-        const downloadUrl = URL.createObjectURL(exportFile);
-        const downloadLink = document.createElement("a");
+            const exportFile = new Blob(
+                [JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), data }, null, 2)],
+                { type: "application/json" }
+            );
+            const downloadUrl = URL.createObjectURL(exportFile);
+            const downloadLink = document.createElement("a");
 
-        downloadLink.href = downloadUrl;
-        downloadLink.download = `work-up-${currentAccount.id}-backup.json`;
-        downloadLink.click();
-        URL.revokeObjectURL(downloadUrl);
+            downloadLink.href = downloadUrl;
+            downloadLink.download = `work-up-${currentAccount.id}-backup.json`;
+            downloadLink.click();
+            window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        } catch (error) {
+            console.error("Impossible d'exporter les données", error);
+            if (settingsSaveStatus) {
+                settingsSaveStatus.textContent = `Export impossible : ${error.message}`;
+            }
+            window.alert(`Export impossible : ${error.message}`);
+        }
     });
 }
 
@@ -1285,6 +2025,9 @@ if (importAppDataButton && importAppDataFile) {
         if (!file) {
             return;
         }
+
+        const uploadedPdfPaths = [];
+        let importSynced = false;
 
         try {
             if (!currentAccount) {
@@ -1313,6 +2056,13 @@ if (importAppDataButton && importAppDataFile) {
                 throw new Error("Cette sauvegarde ne contient aucune donnée Work Up.");
             }
 
+            if (importedData[STORAGE_KEYS.revisionSheets]) {
+                await restoreRevisionPdfBackups(
+                    importedData[STORAGE_KEYS.revisionSheets],
+                    uploadedPdfPaths
+                );
+            }
+
             remoteData = {
                 ...remoteData,
                 ...importedData
@@ -1330,6 +2080,8 @@ if (importAppDataButton && importAppDataFile) {
                 throw importSyncError;
             }
 
+            importSynced = true;
+
             Object.entries(importedData).forEach(([key, value]) => {
                 localStorage.setItem(
                     getScopedStorageKey(key),
@@ -1339,6 +2091,17 @@ if (importAppDataButton && importAppDataFile) {
 
             window.location.reload();
         } catch (error) {
+            if (!importSynced && uploadedPdfPaths.length > 0) {
+                const { error: cleanupError } = await supabaseClient
+                    .storage
+                    .from(REVISION_PDF_BUCKET)
+                    .remove(uploadedPdfPaths);
+
+                if (cleanupError) {
+                    console.error("Impossible de nettoyer les PDF importés", cleanupError);
+                }
+            }
+
             if (settingsSaveStatus) {
                 settingsSaveStatus.textContent = `Import impossible : ${error.message}`;
             }
@@ -3934,6 +4697,7 @@ document.addEventListener(
         closeTaskDetails();
 
         closeDeleteConfirmation();
+        closeRevisionImageLightbox();
 
     }
 );

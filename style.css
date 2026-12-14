@@ -521,8 +521,196 @@ select:focus-visible {
     border-color: var(--border-dark);
 }
 
-.revision-section.is-collapsed .revision-section-content {
+.revision-image-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.revision-image-item {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    max-width: 100%;
+    margin: 0;
+}
+
+.revision-image-item img {
+    display: block;
+    max-width: min(100%, 420px);
+    max-height: 320px;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #fff;
+}
+
+.revision-image-open {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    border-radius: 9px;
+    cursor: zoom-in;
+}
+
+.revision-image-open:focus-visible {
+    outline: 3px solid #111;
+    outline-offset: 3px;
+}
+
+.delete-revision-image {
+    padding: 5px 7px;
+    color: #a23822;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.delete-revision-image:hover {
+    background: #fff1ed;
+}
+
+.revision-image-upload {
+    margin: 12px 8px 0 0;
+}
+
+.revision-editor.is-reading .revision-image-upload,
+.revision-editor.is-reading .delete-revision-image {
     display: none;
+}
+
+.revision-section.is-collapsed .revision-section-content,
+.revision-section.is-collapsed .revision-image-gallery,
+.revision-section.is-collapsed .revision-image-upload {
+    display: none;
+}
+
+.revision-image-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    background: rgba(12, 14, 18, 0.96);
+    color: #fff;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.revision-image-lightbox.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+
+body.revision-image-lightbox-open {
+    overflow: hidden;
+}
+
+.revision-image-lightbox-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    padding: 18px 24px 12px;
+    outline: none;
+}
+
+.revision-image-lightbox-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 42px;
+}
+
+.revision-image-lightbox-header h2 {
+    overflow: hidden;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.revision-image-lightbox-close,
+.revision-image-lightbox-controls button {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    cursor: pointer;
+}
+
+.revision-image-lightbox-close {
+    font-size: 24px;
+}
+
+.revision-image-lightbox-controls button:hover,
+.revision-image-lightbox-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.revision-image-lightbox-stage {
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.revision-image-lightbox-stage.is-zoomed {
+    cursor: grab;
+}
+
+.revision-image-lightbox-stage.is-zoomed:active {
+    cursor: grabbing;
+}
+
+.revision-image-lightbox-stage img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transform-origin: center;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.revision-image-lightbox-controls {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 10px;
+}
+
+.revision-image-lightbox-controls span {
+    min-width: 58px;
+    text-align: center;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.revision-image-lightbox-hint {
+    flex: 0 0 auto;
+    margin: 8px 0 0;
+    color: rgba(255, 255, 255, 0.65);
+    text-align: center;
+    font-size: 12px;
 }
 
 .revision-editor.is-reading .revision-title-input,
@@ -551,6 +739,90 @@ select:focus-visible {
     margin-top: 16px;
     color: var(--text-light);
     font-size: 11px;
+}
+
+.revision-pdf-attachments {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.revision-pdf-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.revision-pdf-heading h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.revision-pdf-heading p {
+    margin: 4px 0 0;
+    color: var(--text-soft);
+    font-size: 12px;
+}
+
+.revision-pdf-list {
+    display: grid;
+    gap: 8px;
+}
+
+.revision-pdf-empty {
+    color: var(--text-light);
+    font-size: 12px;
+}
+
+.revision-pdf-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-soft);
+}
+
+.revision-pdf-open {
+    min-width: 0;
+    overflow: hidden;
+    padding: 4px 2px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.revision-pdf-open:hover {
+    text-decoration: underline;
+}
+
+.revision-pdf-remove {
+    flex-shrink: 0;
+    padding: 6px 8px;
+    color: #a23822;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.revision-pdf-remove:hover {
+    background: #fff1ed;
+}
+
+.revision-editor.is-reading #addRevisionPdf,
+.revision-editor.is-reading .revision-pdf-remove {
+    display: none;
 }
 
 .view.active .tools-grid > .tool-card,
@@ -3083,6 +3355,15 @@ select:focus-visible {
     .revision-editor-actions {
         width: 100%;
         justify-content: flex-start;
+    }
+
+    .revision-pdf-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .revision-pdf-heading button {
+        width: 100%;
     }
 
     .revision-title-input {

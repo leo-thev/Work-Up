@@ -47,6 +47,8 @@ Pour utiliser le meme compte sur telephone et ordinateur :
 - les policies RLS limitent chaque ligne a `auth.uid()` ;
 - le navigateur garde seulement un cache local et synchronise les changements.
 
+Pour joindre des PDF aux fiches de revision, executer aussi `supabase/revision-pdfs-schema.sql` dans le SQL Editor Supabase. Ce script cree le bucket prive `revision-pdfs` et limite chaque fichier a 50 Mo ; les policies restreignent les fichiers au compte proprietaire.
+
 La configuration publique Supabase se trouve dans `supabase-config.js` :
 
 ```js

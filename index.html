@@ -347,6 +347,20 @@
                             </div>
                         </div>
 
+                        <section class="revision-pdf-attachments" aria-labelledby="revisionPdfTitle">
+                            <div class="revision-pdf-heading">
+                                <div>
+                                    <h3 id="revisionPdfTitle">Documents PDF</h3>
+                                    <p>Associe des polycopiés ou des supports à cette fiche.</p>
+                                </div>
+                                <div>
+                                    <button class="secondary-button" id="addRevisionPdf" type="button">Ajouter un PDF</button>
+                                    <input id="revisionPdfInput" type="file" accept="application/pdf,.pdf" hidden>
+                                </div>
+                            </div>
+                            <div class="revision-pdf-list" id="revisionPdfList"></div>
+                        </section>
+
                         <div class="revision-sections" id="revisionSections"></div>
 
                         <button class="secondary-button revision-add-section" id="addRevisionSection" type="button">
@@ -1738,6 +1752,46 @@
 
         </div>
 
+    </div>
+
+    <div
+        class="revision-image-lightbox"
+        id="revisionImageLightbox"
+        aria-hidden="true"
+    >
+        <section
+            class="revision-image-lightbox-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="revisionImageLightboxTitle"
+            tabindex="-1"
+        >
+            <header class="revision-image-lightbox-header">
+                <h2 id="revisionImageLightboxTitle">Aperçu de l’image</h2>
+                <button
+                    class="revision-image-lightbox-close"
+                    id="closeRevisionImageLightbox"
+                    type="button"
+                    aria-label="Fermer l’image"
+                >
+                    ×
+                </button>
+            </header>
+
+            <div class="revision-image-lightbox-stage" id="revisionImageLightboxStage">
+                <img id="revisionImageLightboxImage" alt="">
+            </div>
+
+            <div class="revision-image-lightbox-controls">
+                <button id="revisionImageZoomOut" type="button" aria-label="Dézoomer">−</button>
+                <span id="revisionImageZoomLevel" aria-live="polite">100 %</span>
+                <button id="revisionImageZoomIn" type="button" aria-label="Zoomer">+</button>
+                <button id="resetRevisionImageZoom" type="button">Réinitialiser</button>
+            </div>
+            <p class="revision-image-lightbox-hint">
+                Utilise la molette ou les boutons pour zoomer, puis glisse l’image pour la déplacer.
+            </p>
+        </section>
     </div>
 
 
