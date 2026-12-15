@@ -3985,6 +3985,18 @@ body.revision-image-lightbox-open {
 
 }
 
+.focus-manual-session-button {
+
+    flex-shrink: 0;
+
+    padding: 10px 12px;
+
+    font-size: 11px;
+
+    white-space: nowrap;
+
+}
+
 
 .focus-section-header h2 {
 
@@ -4600,6 +4612,73 @@ body.revision-image-lightbox-open {
 
 }
 
+.focus-session-input::placeholder {
+
+    color: #aaaaaa;
+
+}
+
+
+.focus-session-input:hover {
+
+    border-color: #cccccc;
+
+}
+
+
+.focus-session-input:focus {
+
+    background: #ffffff;
+
+    border-color: #111111;
+
+    box-shadow:
+        0 0 0 3px rgba(17, 17, 17, 0.06);
+
+}
+
+
+.manual-focus-modal #manualFocusSessionForm {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 16px;
+
+}
+
+
+.manual-focus-duration {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+
+}
+
+
+.manual-focus-error {
+
+    margin: -4px 0 0;
+
+    color: #b42318;
+
+    font-size: 12px;
+
+    line-height: 1.4;
+
+}
+
+
+.manual-focus-modal .focus-modal-actions {
+
+    margin-top: 4px;
+
+}
+
 
 .focus-input-hint {
 
@@ -4661,6 +4740,26 @@ body.revision-image-lightbox-open {
     .focus-modal-actions button {
 
         width: 100%;
+
+    }
+
+}
+
+
+@media (max-width: 420px) {
+
+    .focus-history-card {
+
+        padding: 18px;
+
+    }
+
+
+    .focus-manual-session-button {
+
+        padding: 9px 10px;
+
+        font-size: 10px;
 
     }
 

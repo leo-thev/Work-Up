@@ -1270,6 +1270,14 @@
 
                 </div>
 
+                <button
+                    class="secondary-button focus-manual-session-button"
+                    id="addManualFocusSession"
+                    type="button"
+                >
+                    Ajouter une session
+                </button>
+
             </div>
 
 
@@ -2292,6 +2300,106 @@
 
     </div>
 
+</div>
+
+<div
+    class="focus-modal-overlay"
+    id="manualFocusModalOverlay"
+>
+    <div
+        class="focus-modal manual-focus-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="manualFocusModalTitle"
+    >
+        <div class="focus-modal-header">
+            <div>
+                <span class="eyebrow">HISTORIQUE FOCUS</span>
+                <h2 id="manualFocusModalTitle">Ajouter une session manuellement</h2>
+            </div>
+            <button
+                class="focus-modal-close"
+                id="closeManualFocusModal"
+                type="button"
+                aria-label="Fermer"
+            >
+                ×
+            </button>
+        </div>
+
+        <form id="manualFocusSessionForm">
+            <div class="focus-input-wrapper">
+                <label for="manualFocusSessionName">Activité</label>
+                <input
+                    class="focus-session-input"
+                    id="manualFocusSessionName"
+                    name="name"
+                    type="text"
+                    maxlength="60"
+                    placeholder="Ex. Révision de maths"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+
+            <div class="manual-focus-duration">
+                <div class="focus-input-wrapper">
+                    <label for="manualFocusHours">Heures</label>
+                    <input
+                        class="focus-session-input"
+                        id="manualFocusHours"
+                        name="hours"
+                        type="number"
+                        min="0"
+                        max="24"
+                        step="1"
+                        value="1"
+                        required
+                    >
+                </div>
+                <div class="focus-input-wrapper">
+                    <label for="manualFocusMinutes">Minutes</label>
+                    <input
+                        class="focus-session-input"
+                        id="manualFocusMinutes"
+                        name="minutes"
+                        type="number"
+                        min="0"
+                        max="59"
+                        step="1"
+                        value="0"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="focus-input-wrapper manual-focus-date">
+                <label for="manualFocusDate">Jour travaillé</label>
+                <input
+                    class="focus-session-input"
+                    id="manualFocusDate"
+                    name="date"
+                    type="date"
+                    required
+                >
+            </div>
+
+            <p class="manual-focus-error" id="manualFocusError" role="alert" hidden></p>
+
+            <div class="focus-modal-actions">
+                <button
+                    class="secondary-button"
+                    id="cancelManualFocusModal"
+                    type="button"
+                >
+                    Annuler
+                </button>
+                <button class="primary-button" type="submit">
+                    Enregistrer la session
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 

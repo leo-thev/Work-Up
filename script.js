@@ -5277,6 +5277,36 @@ const focusSessionForm =
 const focusSessionInput =
     document.getElementById("focusSessionInput");
 
+const addManualFocusSessionButton =
+    document.getElementById("addManualFocusSession");
+
+const manualFocusModalOverlay =
+    document.getElementById("manualFocusModalOverlay");
+
+const manualFocusSessionForm =
+    document.getElementById("manualFocusSessionForm");
+
+const manualFocusSessionName =
+    document.getElementById("manualFocusSessionName");
+
+const manualFocusHours =
+    document.getElementById("manualFocusHours");
+
+const manualFocusMinutes =
+    document.getElementById("manualFocusMinutes");
+
+const manualFocusDate =
+    document.getElementById("manualFocusDate");
+
+const manualFocusError =
+    document.getElementById("manualFocusError");
+
+const closeManualFocusModalButton =
+    document.getElementById("closeManualFocusModal");
+
+const cancelManualFocusModalButton =
+    document.getElementById("cancelManualFocusModal");
+
 
 /* =========================================================
    4. FORMATAGE DU TEMPS
@@ -5646,6 +5676,43 @@ function closeFocusModal() {
         "active"
     );
 
+}
+
+
+function openManualFocusModal() {
+    if (!manualFocusModalOverlay) {
+        return;
+    }
+
+    if (manualFocusSessionForm) {
+        manualFocusSessionForm.reset();
+    }
+
+    if (manualFocusDate) {
+        const today = getFocusDateKey();
+        manualFocusDate.value = today;
+        manualFocusDate.max = today;
+    }
+
+    if (manualFocusError) {
+        manualFocusError.textContent = "";
+        manualFocusError.hidden = true;
+    }
+
+    manualFocusModalOverlay.classList.add("active");
+
+    setTimeout(() => {
+        if (manualFocusSessionName) {
+            manualFocusSessionName.focus();
+        }
+    }, 150);
+}
+
+
+function closeManualFocusModal() {
+    if (manualFocusModalOverlay) {
+        manualFocusModalOverlay.classList.remove("active");
+    }
 }
 
 
@@ -6244,7 +6311,7 @@ function renderFocusHistory() {
                             <div
                                 class="focus-history-date"
                             >
-                                ${formatFocusDate(session.date)}
+                                ${formatFocusDate(session.date)}${session.manual ? " · ajout manuel" : ""}
                             </div>
 
                         </div>
@@ -6572,6 +6639,106 @@ if (focusSessionForm) {
 }
 
 
+if (addManualFocusSessionButton) {
+    addManualFocusSessionButton.addEventListener(
+        "click",
+        openManualFocusModal
+    );
+}
+
+
+if (manualFocusSessionForm) {
+    manualFocusSessionForm.addEventListener(
+        "submit",
+        event => {
+            event.preventDefault();
+
+            if (
+                !manualFocusSessionName ||
+                !manualFocusHours ||
+                !manualFocusMinutes ||
+                !manualFocusDate
+            ) {
+                return;
+            }
+
+            const name = manualFocusSessionName.value.trim();
+            const hours = Number(manualFocusHours.value);
+            const minutes = Number(manualFocusMinutes.value);
+            const date = manualFocusDate.value;
+            const duration = (hours * 60 + minutes) * 60;
+
+            let errorMessage = "";
+
+            if (!name) {
+                errorMessage = "Indique le nom de l’activité.";
+            } else if (
+                !Number.isInteger(hours) ||
+                hours < 0 ||
+                hours > 24 ||
+                !Number.isInteger(minutes) ||
+                minutes < 0 ||
+                minutes > 59
+            ) {
+                errorMessage = "Indique une durée valide.";
+            } else if (duration <= 0 || duration > 24 * 60 * 60) {
+                errorMessage = "La durée doit être supérieure à zéro et ne pas dépasser 24 heures.";
+            } else if (
+                !date ||
+                date > getFocusDateKey() ||
+                getFocusDateKey(new Date(`${date}T00:00:00`)) !== date
+            ) {
+                errorMessage = "Choisis une date valide, aujourd’hui ou antérieure.";
+            }
+
+            if (errorMessage) {
+                if (manualFocusError) {
+                    manualFocusError.textContent = errorMessage;
+                    manualFocusError.hidden = false;
+                }
+                return;
+            }
+
+            const now = new Date();
+            const session = {
+                id:
+                    typeof crypto !== "undefined" && crypto.randomUUID
+                        ? crypto.randomUUID()
+                        : `focus-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                name,
+                duration,
+                date,
+                createdAt: now.toISOString(),
+                manual: true
+            };
+
+            const previousSessions = focusSessions;
+            focusSessions = [session, ...focusSessions].slice(0, 100);
+
+            const saveResult = saveStorage(
+                FOCUS_STORAGE_KEY,
+                focusSessions
+            );
+
+            if (saveResult === false) {
+                focusSessions = previousSessions;
+
+                if (manualFocusError) {
+                    manualFocusError.textContent =
+                        "La session n’a pas pu être enregistrée. Réessaie.";
+                    manualFocusError.hidden = false;
+                }
+                return;
+            }
+
+            closeManualFocusModal();
+            renderFocusHistory();
+            renderFocusStats();
+        }
+    );
+}
+
+
 /* =========================================================
    20. BOUTON DÉBUTER
    ========================================================= */
@@ -6637,6 +6804,20 @@ if (cancelFocusModalButton) {
 
 }
 
+if (closeManualFocusModalButton) {
+    closeManualFocusModalButton.addEventListener(
+        "click",
+        closeManualFocusModal
+    );
+}
+
+if (cancelManualFocusModalButton) {
+    cancelManualFocusModalButton.addEventListener(
+        "click",
+        closeManualFocusModal
+    );
+}
+
 
 /* =========================================================
    24. CLIQUER EN DEHORS DE LA POPUP
@@ -6667,6 +6848,17 @@ if (focusModalOverlay) {
 
 }
 
+if (manualFocusModalOverlay) {
+    manualFocusModalOverlay.addEventListener(
+        "click",
+        event => {
+            if (event.target === manualFocusModalOverlay) {
+                closeManualFocusModal();
+            }
+        }
+    );
+}
+
 
 /* =========================================================
    25. TOUCHE ESCAPE
@@ -6678,13 +6870,21 @@ document.addEventListener(
 
         if (
             event.key === "Escape" &&
-            focusModalOverlay &&
-            focusModalOverlay.classList.contains(
-                "active"
+            (
+                (focusModalOverlay &&
+                    focusModalOverlay.classList.contains("active")) ||
+                (manualFocusModalOverlay &&
+                    manualFocusModalOverlay.classList.contains("active"))
             )
         ) {
-
-            closeFocusModal();
+            if (
+                manualFocusModalOverlay &&
+                manualFocusModalOverlay.classList.contains("active")
+            ) {
+                closeManualFocusModal();
+            } else {
+                closeFocusModal();
+            }
 
         }
 
