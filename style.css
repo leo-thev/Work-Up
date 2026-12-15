@@ -845,29 +845,6 @@ body.revision-image-lightbox-open {
     display: none;
 }
 
-.revision-quizzes {
-    display: grid;
-    min-width: 0;
-    gap: 12px;
-    margin-top: 18px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: #fff;
-}
-
-.revision-quizzes-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.revision-quizzes-header h3 {
-    margin: 0;
-    font-size: 14px;
-}
-
 .revision-quizzes-header p,
 .revision-quiz-instructions {
     margin: 4px 0 0;
@@ -885,18 +862,6 @@ body.revision-image-lightbox-open {
 .revision-quiz-empty {
     color: var(--text-light);
     font-size: 12px;
-}
-
-.revision-quiz-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-width: 0;
-    gap: 10px;
-    padding: 9px 10px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: var(--surface-soft);
 }
 
 .revision-quiz-item-title {

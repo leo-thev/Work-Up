@@ -1367,7 +1367,7 @@ function renderRevisionQuizzes(sheet) {
         }
 
         const item = document.createElement("div");
-        item.className = "revision-quiz-item";
+        item.className = "revision-pdf-item revision-quiz-item";
 
         const title = document.createElement("span");
         title.className = "revision-quiz-item-title";
