@@ -362,6 +362,17 @@
                             <p class="revision-pdf-status" id="revisionPdfStatus" role="status" aria-live="polite" hidden></p>
                         </section>
 
+                        <section class="revision-quizzes" aria-labelledby="revisionQuizzesTitle">
+                            <div class="revision-quizzes-header">
+                                <div>
+                                    <h3 id="revisionQuizzesTitle">Quiz de la fiche</h3>
+                                    <p>Colle un quiz généré par ChatGPT pour t’entraîner.</p>
+                                </div>
+                                <button class="secondary-button" id="importRevisionQuiz" type="button">Importer un quiz</button>
+                            </div>
+                            <div class="revision-quiz-list" id="revisionQuizList"></div>
+                        </section>
+
                         <div class="revision-sections" id="revisionSections"></div>
 
                         <button class="secondary-button revision-add-section" id="addRevisionSection" type="button">
@@ -1792,6 +1803,82 @@
             <p class="revision-image-lightbox-hint">
                 Utilise la molette ou les boutons pour zoomer, puis glisse l’image pour la déplacer.
             </p>
+        </section>
+    </div>
+
+    <div
+        class="revision-quiz-import-overlay"
+        id="revisionQuizImportOverlay"
+        aria-hidden="true"
+    >
+        <section
+            class="revision-quiz-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="revisionQuizImportTitle"
+        >
+            <header class="revision-quiz-dialog-header">
+                <div>
+                    <span class="eyebrow">QUIZ DE RÉVISION</span>
+                    <h2 id="revisionQuizImportTitle">Importer un quiz</h2>
+                </div>
+                <button class="revision-quiz-close" id="closeRevisionQuizImport" type="button" aria-label="Fermer">×</button>
+            </header>
+
+            <p class="revision-quiz-instructions">
+                Demande à ChatGPT de créer un quiz au format ci-dessous, puis colle sa réponse ici. Les blocs de code Markdown sont acceptés.
+            </p>
+            <pre class="revision-quiz-example"><code>{
+  "title": "La photosynthèse",
+  "questions": [
+    {
+      "question": "Quel gaz la plante absorbe-t-elle ?",
+      "options": ["Oxygène", "Dioxyde de carbone", "Azote"],
+      "answer": 1,
+      "explanation": "La plante absorbe le dioxyde de carbone."
+    }
+  ]
+}</code></pre>
+            <p class="revision-quiz-instructions">
+                Copie aussi ton cours dans ta demande et précise : « Crée 5 à 10 questions à choix multiples, vérifie les réponses dans le cours et retourne uniquement un JSON avec title et questions. answer doit être l’index (à partir de 0) de la bonne option. »
+            </p>
+            <label class="sr-only" for="revisionQuizJson">JSON du quiz</label>
+            <textarea class="revision-quiz-json" id="revisionQuizJson" rows="10" placeholder="Colle ici la réponse de ChatGPT…" spellcheck="false"></textarea>
+            <p class="revision-quiz-error" id="revisionQuizImportError" role="alert" hidden></p>
+            <div class="revision-quiz-dialog-actions">
+                <button class="secondary-button" id="cancelRevisionQuizImport" type="button">Annuler</button>
+                <button class="primary-button" id="confirmRevisionQuizImport" type="button">Créer le quiz</button>
+            </div>
+        </section>
+    </div>
+
+    <div
+        class="revision-quiz-player-overlay"
+        id="revisionQuizPlayerOverlay"
+        aria-hidden="true"
+    >
+        <section
+            class="revision-quiz-dialog revision-quiz-player"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="revisionQuizPlayerTitle"
+            tabindex="-1"
+        >
+            <header class="revision-quiz-dialog-header">
+                <div>
+                    <span class="eyebrow">ENTRAÎNEMENT</span>
+                    <h2 id="revisionQuizPlayerTitle"></h2>
+                </div>
+                <button class="revision-quiz-close" id="closeRevisionQuizPlayer" type="button" aria-label="Fermer">×</button>
+            </header>
+            <form id="revisionQuizPlayerForm">
+                <div class="revision-quiz-player-content" id="revisionQuizPlayerContent"></div>
+                <p class="revision-quiz-result" id="revisionQuizResult" aria-live="polite" hidden></p>
+                <div class="revision-quiz-dialog-actions">
+                    <button class="secondary-button" id="restartRevisionQuiz" type="button" hidden>Recommencer</button>
+                    <button class="primary-button" id="submitRevisionQuiz" type="submit">Corriger le quiz</button>
+                </div>
+            </form>
         </section>
     </div>
 

@@ -49,6 +49,8 @@ Pour utiliser le meme compte sur telephone et ordinateur :
 
 Pour joindre des PDF aux fiches de revision, executer aussi `supabase/revision-pdfs-schema.sql` dans le SQL Editor Supabase. Ce script cree le bucket prive `revision-pdfs` et limite chaque fichier a 50 Mo ; les policies restreignent les fichiers au compte proprietaire.
 
+Les fiches de revision acceptent aussi des quiz a choix multiples generes par ChatGPT : coller le JSON fourni par ChatGPT dans **Importer un quiz** pour l'enregistrer et le lancer depuis la fiche.
+
 La configuration publique Supabase se trouve dans `supabase-config.js` :
 
 ```js

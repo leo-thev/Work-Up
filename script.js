@@ -583,6 +583,40 @@ const revisionPdfList =
 const revisionPdfStatus =
     document.getElementById("revisionPdfStatus");
 
+const importRevisionQuizButton =
+    document.getElementById("importRevisionQuiz");
+
+const revisionQuizList =
+    document.getElementById("revisionQuizList");
+
+const revisionQuizImportOverlay =
+    document.getElementById("revisionQuizImportOverlay");
+
+const revisionQuizJsonInput =
+    document.getElementById("revisionQuizJson");
+
+const revisionQuizImportError =
+    document.getElementById("revisionQuizImportError");
+
+const revisionQuizPlayerOverlay =
+    document.getElementById("revisionQuizPlayerOverlay");
+
+const revisionQuizPlayerForm =
+    document.getElementById("revisionQuizPlayerForm");
+
+const revisionQuizPlayerContent =
+    document.getElementById("revisionQuizPlayerContent");
+
+const revisionQuizPlayerTitle =
+    document.getElementById("revisionQuizPlayerTitle");
+
+const revisionQuizResult =
+    document.getElementById("revisionQuizResult");
+
+let activeRevisionQuiz = null;
+let activeRevisionQuizQuestions = [];
+let revisionQuizPreviousFocus = null;
+
 const revisionReadModeButton =
     document.getElementById("revisionReadMode");
 
@@ -1205,6 +1239,352 @@ function createRevisionImageGallery(section) {
     return imageGallery;
 }
 
+function getRevisionQuizFromJson(rawJson) {
+    if (rawJson.length > 200000) {
+        throw new Error("Le bloc JSON ne peut pas dépasser 200 Ko.");
+    }
+
+    const fencedJson = rawJson.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const jsonText = (fencedJson ? fencedJson[1] : rawJson).trim();
+    let parsed;
+
+    try {
+        parsed = JSON.parse(jsonText);
+    } catch (error) {
+        throw new Error("JSON invalide. Vérifie les guillemets, virgules et accolades.");
+    }
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Le JSON doit contenir un objet avec title et questions.");
+    }
+
+    const title = typeof parsed.title === "string" ? parsed.title.trim() : "";
+
+    if (!title || title.length > 120) {
+        throw new Error("Ajoute un titre de quiz (120 caractères maximum).");
+    }
+
+    if (!Array.isArray(parsed.questions) ||
+        parsed.questions.length < 1 ||
+        parsed.questions.length > 50) {
+        throw new Error("Le quiz doit contenir entre 1 et 50 questions.");
+    }
+
+    const questions = parsed.questions.map((question, index) => {
+        const questionText = typeof question?.question === "string"
+            ? question.question.trim()
+            : "";
+        const options = Array.isArray(question?.options)
+            ? question.options.map(option => (
+                typeof option === "string" ? option.trim() : ""
+            ))
+            : [];
+
+        if (!questionText || questionText.length > 1000) {
+            throw new Error(`La question ${index + 1} est vide ou trop longue.`);
+        }
+
+        if (options.length < 2 || options.length > 6 ||
+            options.some(option => !option || option.length > 500)) {
+            throw new Error(
+                `La question ${index + 1} doit avoir de 2 à 6 réponses valides.`
+            );
+        }
+
+        const answer = question.answer;
+        const answerIndex = Number.isInteger(answer)
+            ? answer
+            : typeof answer === "string"
+                ? options.indexOf(answer.trim())
+                : -1;
+
+        if (answerIndex < 0 || answerIndex >= options.length) {
+            throw new Error(
+                `La bonne réponse de la question ${index + 1} doit être l'index (à partir de 0) d'une option.`
+            );
+        }
+
+        return {
+            question: questionText,
+            options,
+            answer: answerIndex,
+            explanation: typeof question.explanation === "string"
+                ? question.explanation.trim().slice(0, 1000)
+                : ""
+        };
+    });
+
+    return {
+        id: createRevisionId(),
+        title,
+        questions,
+        createdAt: Date.now()
+    };
+}
+
+function openRevisionQuizImport() {
+    revisionQuizPreviousFocus = document.activeElement;
+    revisionQuizJsonInput.value = "";
+    revisionQuizImportError.hidden = true;
+    revisionQuizImportError.textContent = "";
+    revisionQuizImportOverlay.classList.add("is-open");
+    revisionQuizImportOverlay.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => revisionQuizJsonInput.focus());
+}
+
+function closeRevisionQuizImport() {
+    revisionQuizImportOverlay.classList.remove("is-open");
+    revisionQuizImportOverlay.setAttribute("aria-hidden", "true");
+
+    if (revisionQuizPreviousFocus?.isConnected) {
+        revisionQuizPreviousFocus.focus();
+    }
+}
+
+function closeRevisionQuizPlayer() {
+    revisionQuizPlayerOverlay.classList.remove("is-open");
+    revisionQuizPlayerOverlay.setAttribute("aria-hidden", "true");
+    activeRevisionQuiz = null;
+    activeRevisionQuizQuestions = [];
+}
+
+function renderRevisionQuizzes(sheet) {
+    revisionQuizList.innerHTML = "";
+    const quizzes = Array.isArray(sheet.quizzes) ? sheet.quizzes : [];
+
+    if (quizzes.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "revision-quiz-empty";
+        emptyMessage.textContent = "Aucun quiz associé à cette fiche.";
+        revisionQuizList.appendChild(emptyMessage);
+        return;
+    }
+
+    quizzes.forEach(quiz => {
+        if (!quiz || typeof quiz.title !== "string" ||
+            !Array.isArray(quiz.questions)) {
+            return;
+        }
+
+        const item = document.createElement("div");
+        item.className = "revision-quiz-item";
+
+        const title = document.createElement("span");
+        title.className = "revision-quiz-item-title";
+        title.textContent =
+            `${quiz.title} · ${quiz.questions.length} question${quiz.questions.length === 1 ? "" : "s"}`;
+
+        const actions = document.createElement("div");
+        actions.className = "revision-quiz-item-actions";
+
+        const startButton = document.createElement("button");
+        startButton.type = "button";
+        startButton.textContent = "Commencer";
+        startButton.addEventListener("click", () => startRevisionQuiz(quiz));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "revision-quiz-delete";
+        deleteButton.type = "button";
+        deleteButton.textContent = "Supprimer";
+        deleteButton.hidden = revisionReadMode;
+        deleteButton.addEventListener("click", () => {
+            sheet.quizzes = quizzes.filter(currentQuiz => currentQuiz !== quiz);
+            saveRevisionSheets();
+            renderRevisionQuizzes(sheet);
+        });
+
+        actions.append(startButton, deleteButton);
+        item.append(title, actions);
+        revisionQuizList.appendChild(item);
+    });
+}
+
+function shuffleRevisionQuizQuestions(questions) {
+    const shuffledQuestions = [...questions];
+
+    for (let index = shuffledQuestions.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [shuffledQuestions[index], shuffledQuestions[randomIndex]] =
+            [shuffledQuestions[randomIndex], shuffledQuestions[index]];
+    }
+
+    return shuffledQuestions;
+}
+
+function startRevisionQuiz(quiz) {
+    activeRevisionQuiz = quiz;
+    activeRevisionQuizQuestions =
+        shuffleRevisionQuizQuestions(quiz.questions);
+    revisionQuizPlayerTitle.textContent = quiz.title;
+    revisionQuizPlayerContent.innerHTML = "";
+    revisionQuizResult.hidden = true;
+    revisionQuizResult.textContent = "";
+    document.getElementById("submitRevisionQuiz").hidden = false;
+    document.getElementById("restartRevisionQuiz").hidden = true;
+
+    activeRevisionQuizQuestions.forEach((question, questionIndex) => {
+        const fieldset = document.createElement("fieldset");
+        fieldset.className = "revision-quiz-question";
+
+        const legend = document.createElement("legend");
+        legend.textContent = `${questionIndex + 1}. ${question.question}`;
+        fieldset.appendChild(legend);
+
+        question.options.forEach((option, optionIndex) => {
+            const label = document.createElement("label");
+            label.className = "revision-quiz-answer";
+
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = `revision-quiz-answer-${questionIndex}`;
+            input.value = String(optionIndex);
+
+            const optionText = document.createElement("span");
+            optionText.textContent = option;
+            label.append(input, optionText);
+            fieldset.appendChild(label);
+        });
+
+        revisionQuizPlayerContent.appendChild(fieldset);
+    });
+
+    revisionQuizPlayerOverlay.classList.add("is-open");
+    revisionQuizPlayerOverlay.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => {
+        revisionQuizPlayerOverlay
+            .querySelector(".revision-quiz-dialog")
+            .focus();
+    });
+}
+
+document.getElementById("closeRevisionQuizImport").addEventListener(
+    "click",
+    closeRevisionQuizImport
+);
+document.getElementById("cancelRevisionQuizImport").addEventListener(
+    "click",
+    closeRevisionQuizImport
+);
+revisionQuizImportOverlay.addEventListener("click", event => {
+    if (event.target === revisionQuizImportOverlay) {
+        closeRevisionQuizImport();
+    }
+});
+importRevisionQuizButton.addEventListener("click", openRevisionQuizImport);
+
+document.getElementById("confirmRevisionQuizImport").addEventListener(
+    "click",
+    () => {
+        const sheet = getActiveRevisionSheet();
+
+        if (!sheet) {
+            return;
+        }
+
+        try {
+            const quiz = getRevisionQuizFromJson(revisionQuizJsonInput.value);
+            sheet.quizzes = [
+                ...(Array.isArray(sheet.quizzes) ? sheet.quizzes : []),
+                quiz
+            ];
+            saveRevisionSheets();
+            renderRevisionQuizzes(sheet);
+            closeRevisionQuizImport();
+        } catch (error) {
+            revisionQuizImportError.textContent = error.message;
+            revisionQuizImportError.hidden = false;
+        }
+    }
+);
+
+document.getElementById("closeRevisionQuizPlayer").addEventListener(
+    "click",
+    closeRevisionQuizPlayer
+);
+revisionQuizPlayerOverlay.addEventListener("click", event => {
+    if (event.target === revisionQuizPlayerOverlay) {
+        closeRevisionQuizPlayer();
+    }
+});
+
+revisionQuizPlayerForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (!activeRevisionQuiz) {
+        return;
+    }
+
+    const fieldsets = Array.from(revisionQuizPlayerContent.children);
+    const unansweredCount = fieldsets.filter(
+        fieldset => !fieldset.querySelector("input:checked")
+    ).length;
+
+    if (unansweredCount > 0) {
+        revisionQuizResult.textContent =
+            `Réponds aux ${unansweredCount} question${unansweredCount === 1 ? "" : "s"} restante${unansweredCount === 1 ? "" : "s"} avant la correction.`;
+        revisionQuizResult.hidden = false;
+        return;
+    }
+
+    let score = 0;
+
+    activeRevisionQuizQuestions.forEach((question, questionIndex) => {
+        const fieldset = fieldsets[questionIndex];
+        const selectedAnswer = Number(
+            fieldset.querySelector("input:checked").value
+        );
+        const isCorrect = selectedAnswer === question.answer;
+
+        if (isCorrect) {
+            score += 1;
+        }
+
+        const feedback = document.createElement("p");
+        feedback.className = `revision-quiz-question-feedback ${
+            isCorrect ? "is-correct" : "is-incorrect"
+        }`;
+        const explanation = question.explanation
+            ? ` ${question.explanation}`
+            : "";
+        feedback.textContent = isCorrect
+            ? `Bonne réponse.${explanation}`
+            : `Bonne réponse : ${question.options[question.answer]}.${explanation}`;
+        fieldset.appendChild(feedback);
+        fieldset.querySelectorAll("input").forEach(input => {
+            input.disabled = true;
+        });
+    });
+
+    revisionQuizResult.textContent =
+        `Résultat : ${score} / ${activeRevisionQuizQuestions.length}`;
+    revisionQuizResult.hidden = false;
+    document.getElementById("submitRevisionQuiz").hidden = true;
+    document.getElementById("restartRevisionQuiz").hidden = false;
+});
+
+document.getElementById("restartRevisionQuiz").addEventListener(
+    "click",
+    () => {
+        if (activeRevisionQuiz) {
+            startRevisionQuiz(activeRevisionQuiz);
+        }
+    }
+);
+
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") {
+        return;
+    }
+
+    if (revisionQuizImportOverlay.classList.contains("is-open")) {
+        closeRevisionQuizImport();
+    }
+
+    if (revisionQuizPlayerOverlay.classList.contains("is-open")) {
+        closeRevisionQuizPlayer();
+    }
+});
+
 function updateRevisionEditor() {
     const sheet = getActiveRevisionSheet();
 
@@ -1247,7 +1627,9 @@ function updateRevisionEditor() {
     revisionReviewedButton.classList.toggle("is-reviewed", Boolean(sheet.reviewed));
     revisionSections.innerHTML = "";
     addRevisionPdfButton.hidden = revisionReadMode;
+    importRevisionQuizButton.hidden = revisionReadMode;
     renderRevisionPdfs(sheet);
+    renderRevisionQuizzes(sheet);
 
     sheet.sections.forEach((section, index) => {
         const sectionElement = document.createElement("article");
@@ -4819,6 +5201,8 @@ let focusElapsed = 0;
 
 let focusStartedAt = null;
 
+let focusLastResumedAt = null;
+
 let focusPaused = false;
 
 let focusSessionName = "";
@@ -5117,13 +5501,15 @@ function updateFocusDisplay() {
     }
 
 
+    const displayedElapsed = getCurrentFocusElapsed();
+
     /*
      * Chronomètre principal.
      */
 
     focusTime.textContent =
         formatFocusTime(
-            focusElapsed
+            displayedElapsed
         );
 
 
@@ -5133,7 +5519,7 @@ function updateFocusDisplay() {
 
     const minutes =
         Math.floor(
-            focusElapsed / 60
+            displayedElapsed / 60
         );
 
 
@@ -5164,7 +5550,7 @@ function updateFocusDisplay() {
     if (focusRing) {
 
         const secondsInMinute =
-            focusElapsed % 60;
+            displayedElapsed % 60;
 
 
         const progress =
@@ -5180,6 +5566,16 @@ function updateFocusDisplay() {
 
     }
 
+}
+
+function getCurrentFocusElapsed() {
+    if (focusPaused || focusLastResumedAt === null) {
+        return focusElapsed;
+    }
+
+    return focusElapsed + Math.floor(
+        (Date.now() - focusLastResumedAt) / 1000
+    );
 }
 
 
@@ -5297,6 +5693,9 @@ function startFocusSession(
     focusStartedAt =
         Date.now();
 
+    focusLastResumedAt =
+        focusStartedAt;
+
 
     /*
      * Affichage.
@@ -5376,9 +5775,8 @@ function startFocusSession(
 
 
     /*
-     * Une seconde = +1 seconde.
+     * L'affichage lit le temps réel écoulé ; l'intervalle ne sert qu'à le rafraîchir.
      */
-
     focusTimerInterval =
         setInterval(
             tickFocusTimer,
@@ -5410,19 +5808,24 @@ function tickFocusTimer() {
 
 
     /*
-     * Une seconde supplémentaire.
-     */
-
-    focusElapsed++;
-
-
-    /*
      * Mise à jour de l'interface.
      */
 
     updateFocusDisplay();
 
 }
+
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && focusStartedAt !== null) {
+        updateFocusDisplay();
+    }
+});
+
+window.addEventListener("focus", () => {
+    if (focusStartedAt !== null) {
+        updateFocusDisplay();
+    }
+});
 
 
 /* =========================================================
@@ -5444,12 +5847,14 @@ function toggleFocusPause() {
     }
 
 
-    /*
-     * Inversion de l'état.
-     */
-
-    focusPaused =
-        !focusPaused;
+    if (focusPaused) {
+        focusPaused = false;
+        focusLastResumedAt = Date.now();
+    } else {
+        focusElapsed = getCurrentFocusElapsed();
+        focusLastResumedAt = null;
+        focusPaused = true;
+    }
 
 
     if (focusPaused) {
@@ -5513,6 +5918,8 @@ function toggleFocusPause() {
 
     }
 
+    updateFocusDisplay();
+
 }
 
 
@@ -5533,6 +5940,8 @@ function finishFocusSession() {
         return;
 
     }
+
+    focusElapsed = getCurrentFocusElapsed();
 
 
     /*
@@ -5672,6 +6081,9 @@ function resetFocusTimer() {
         0;
 
     focusStartedAt =
+        null;
+
+    focusLastResumedAt =
         null;
 
     focusPaused =

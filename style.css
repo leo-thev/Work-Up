@@ -845,6 +845,275 @@ body.revision-image-lightbox-open {
     display: none;
 }
 
+.revision-quizzes {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.revision-quizzes-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.revision-quizzes-header h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.revision-quizzes-header p,
+.revision-quiz-instructions {
+    margin: 4px 0 0;
+    color: var(--text-soft);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.revision-quiz-list {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+}
+
+.revision-quiz-empty {
+    color: var(--text-light);
+    font-size: 12px;
+}
+
+.revision-quiz-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-soft);
+}
+
+.revision-quiz-item-title {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.revision-quiz-item-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 6px;
+}
+
+.revision-quiz-item-actions button {
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: #f0f0ee;
+    color: var(--text);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.revision-quiz-item-actions button:hover {
+    background: #e6e6e3;
+}
+
+.revision-quiz-item-actions .revision-quiz-delete {
+    color: #a23822;
+    background: transparent;
+}
+
+.revision-quiz-item-actions .revision-quiz-delete:hover {
+    background: #fff1ed;
+}
+
+.revision-editor.is-reading #importRevisionQuiz,
+.revision-editor.is-reading .revision-quiz-delete {
+    display: none;
+}
+
+.revision-quiz-import-overlay,
+.revision-quiz-player-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(5px);
+}
+
+.revision-quiz-import-overlay.is-open,
+.revision-quiz-player-overlay.is-open {
+    display: flex;
+}
+
+.revision-quiz-dialog {
+    width: min(680px, 100%);
+    max-height: min(92vh, 900px);
+    padding: 24px;
+    overflow-y: auto;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+}
+
+.revision-quiz-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.revision-quiz-dialog-header h2 {
+    margin-top: 5px;
+    font-size: 22px;
+}
+
+.revision-quiz-close {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #f2f2f0;
+    color: var(--text-soft);
+    font-size: 23px;
+    cursor: pointer;
+}
+
+.revision-quiz-example {
+    max-height: 220px;
+    margin: 12px 0;
+    padding: 14px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #f7f7f5;
+    color: var(--text);
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+    white-space: pre-wrap;
+}
+
+.revision-quiz-json {
+    display: block;
+    width: 100%;
+    min-height: 180px;
+    margin-top: 14px;
+    padding: 12px;
+    resize: vertical;
+    border: 1px solid var(--border-dark);
+    border-radius: 9px;
+    color: var(--text);
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.revision-quiz-json:focus {
+    outline: 2px solid #111;
+    outline-offset: 1px;
+}
+
+.revision-quiz-error {
+    margin-top: 10px;
+    color: #a23822;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.revision-quiz-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.revision-quiz-player {
+    width: min(760px, 100%);
+}
+
+.revision-quiz-player-content {
+    display: grid;
+    gap: 14px;
+}
+
+.revision-quiz-question {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.revision-quiz-question legend {
+    max-width: 100%;
+    padding: 0 5px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.revision-quiz-answer {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px;
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.revision-quiz-answer:hover {
+    background: #f6f6f4;
+}
+
+.revision-quiz-answer input {
+    flex: 0 0 auto;
+    margin-top: 3px;
+}
+
+.revision-quiz-question-feedback {
+    margin-top: 9px;
+    padding: 9px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.revision-quiz-question-feedback.is-correct {
+    background: #eaf6ef;
+    color: #28714c;
+}
+
+.revision-quiz-question-feedback.is-incorrect {
+    background: #fff1ed;
+    color: #a23822;
+}
+
+.revision-quiz-result {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 9px;
+    background: #f2f2f0;
+    font-size: 15px;
+    font-weight: 650;
+    text-align: center;
+}
+
 .view.active .tools-grid > .tool-card,
 .view.active .settings-card {
     animation: premiumCardIn 0.52s cubic-bezier(0.22, 0.8, 0.2, 1) both;
@@ -3384,6 +3653,32 @@ body.revision-image-lightbox-open {
 
     .revision-pdf-heading button {
         width: 100%;
+    }
+
+    .revision-quizzes-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .revision-quizzes-header button {
+        width: 100%;
+    }
+
+    .revision-quiz-dialog {
+        padding: 18px;
+    }
+
+    .revision-quiz-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .revision-quiz-item-actions {
+        width: 100%;
+    }
+
+    .revision-quiz-item-actions button {
+        flex: 1;
     }
 
     .revision-title-input {
